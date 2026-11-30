@@ -1,7 +1,71 @@
 use std::collections::{HashSet,HashMap};
 use std::io::stdin;
 
-const DATA:&str = "............
+fn solve<I: Iterator<Item=String>>(sc: I) -> (usize,usize) {
+    let mut wd = 0;
+    let mut ht = 0;
+    let mut at = HashMap::new();
+    for i in sc {
+        wd = i.len() as i32;
+        for (j,b) in i.bytes().enumerate() {
+            if b != b'.' {
+                at.entry(b).or_insert_with(Vec::new).push((ht as i32,j as i32));
+            }
+        }
+        ht += 1;
+    }
+    let mut p1 = HashSet::new();
+    let mut p2 = HashSet::new();
+    for v in at.values() {
+        for ((r1,c1),(r2,c2)) in (1..v.len()).flat_map(|j| (0..j).map(move |i| (v[i],v[j]))) {
+            let (dr,dc) = (r1 - r2,c1 - c2);
+            let (mut r,mut c) = (r1,c1);
+            let mut b = true;
+            loop {
+                (r,c) = (r + dr,c + dc);
+                if !(0 <= r && r < ht && 0 <= c && c < wd) {
+                    break;
+                }
+                if b {
+                    p1.insert((r,c));
+                    b = false;
+                }
+                p2.insert((r,c));
+            }
+            p2.insert((r1,c1));
+            p2.insert((r2,c2));
+            let (dr,dc) = (-dr,-dc);
+            (r,c) = (r2,c2);
+            b = true;
+            loop {
+                (r,c) = (r + dr,c + dc);
+                if !(0 <= r && r < ht && 0 <= c && c < wd) {
+                    break;
+                }
+                if b {
+                    p1.insert((r,c));
+                    b = false;
+                }
+                p2.insert((r,c));
+            }
+        }
+    }
+    let n1 = p1.len();
+    let n2 = p2.len();
+    (n1,n2)
+}
+
+fn main() {
+    let sc = stdin().lines().map(Result::unwrap);
+    let (n1,n2) = solve(sc);
+    println!("{n1} {n2}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DATA:&str = "............
 ........0...
 .....0......
 .......0....
@@ -14,55 +78,11 @@ const DATA:&str = "............
 ............
 ............";
 
-struct Grid {
-    at: HashMap<u8,Vec<(i32,i32)>>,
-    wd: i32,
-    ht: i32,
-}
-
-impl Grid {
-    fn new<I: Iterator<Item = String>>(sc:I) -> Self {
-        let mut at = HashMap::new();
-        let mut ht = 0;
-        let mut wd = 0;
-        for (r,s) in sc.enumerate() {
-            ht += 1;
-            wd = 0;
-            for (c,b) in s.bytes().enumerate() {
-                wd += 1;
-                if b != b'.' {
-                    at.entry(b).or_insert_with(Vec::new).push((r as i32,c as i32));
-                }
-            }
-        }
-        Self { at,wd,ht }
+    #[test]
+    fn _1() {
+        let sc = DATA.lines().map(str::to_string);
+        let (n1,n2) = solve(sc);
+        assert_eq!(n1,14);
+        assert_eq!(n2,34);
     }
-
-    fn step(&self, q:(i32,i32), d:(i32,i32)) -> Option<(i32,i32)> {
-        let r = (q.0 + d.0,q.1 + d.1);
-        (0 <= r.0 && r.0 < self.wd && 0 <= r.1 && r.1 < self.ht).then_some(r)
-    }
-
-    fn pairs<I>(&self) -> I
-        where
-            I: Iterator<Item = (i32,i32)>
-    {
-        self.at.values()
-            .flat_map(|v| (1..v.len()).flat_map(|j| (0..j).map(move |i| (v[i],v[j]))))
-    }
-}
-
-fn main() {
-    let sc = DATA.lines().map(str::to_string);
-    //let sc = stdin().lines().map(Result::unwrap);
-    let gd = Grid::new(sc);
-    let mut nd = HashSet::new();
-    for (p,q) in gd.pairs() {
-        let d = (q.0 - p.0,q.1 - p.1);
-        if let Some(r) = gd.step(q,d) { nd.insert(r); }
-        let d = (-d.0,-d.1);
-        if let Some(r) = gd.step(p,d) { nd.insert(r); }
-    }
-    let n1 = nd.len();
-    println!("{n1}");
 }
