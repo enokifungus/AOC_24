@@ -1,0 +1,72 @@
+use std::io::{stdin,Read};
+
+fn part1(sc:&[u8], mut fi:usize, mut fx:usize, mut ck:i64) -> i64 {
+    let mut gi = 1;
+    let mut gx = sc[0] as usize;
+    let mut gq = sc[gi];
+    let mut fq = sc[fi];
+    while gi < fi {
+        if gq == 0 {
+            gx += sc[gi + 1] as usize;
+            gi += 2;
+            gq = sc[gi];
+        } else if fq == 0 {
+            fi -= 2;
+            fx -= sc[fi + 1] as usize;
+            fq = sc[fi];
+        } else {
+            fx -= 1;
+            ck -= (fi/2) as i64 * (fx - gx) as i64;
+            gx += 1;
+            gq -= 1;
+            fq -= 1;
+        }
+    }
+    ck
+}
+
+fn main() {
+    let sc = b"2333133121414131402".iter().copied();
+    let mut sc:Vec<u8> = sc.map(|b| b - b'0').collect();
+    let mut fi = (sc.len() - 1) & !1;
+    let mut fx = 0;
+    let mut ck:i64 = 0;
+    for i in 0..=fi {
+        if i&1 == 0 {
+            for _ in 0..sc[i] {
+                ck += (i/2) as i64 * fx as i64;
+                fx += 1;
+            }
+        } else {
+            fx += sc[i] as usize;
+        }
+    }
+    let n1 = part1(&sc,fi,fx,ck);
+    println!("{n1}");
+    fx -= sc[fi] as usize;
+        println!("{sc:?}");
+    while fi > 0 {
+        let mut gi = 1;
+        let mut gx = sc[0] as usize;
+        let su = loop {
+            if gi > fi {
+                break false;
+            }
+            if sc[gi] >= sc[fi] {
+                break true;
+            }
+            gx += (sc[gi] + sc[gi + 1]) as usize;
+            gi += 2;
+        };
+        if su {
+            ck -= (fi/2) as i64 * sc[fi] as i64 * (fx - gx) as i64;
+            sc[gi - 1] += sc[fi];
+            sc[gi] -= sc[fi];
+            sc[fi] = 0;
+        println!("{sc:?}");
+        }
+        fi -= 2;
+        fx -= (sc[fi] + sc[fi + 1]) as usize;
+    }
+    println!("{ck}");
+}
