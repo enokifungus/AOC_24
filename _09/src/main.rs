@@ -25,10 +25,39 @@ fn part1(sc:&[u8], mut fi:usize, mut fx:usize, mut ck:i64) -> i64 {
     ck
 }
 
-fn main() {
-    let sc = b"2333133121414131402".iter().copied();
+fn part2(sc:&mut Vec<u8>, mut fi:usize, mut fx:usize, mut ck:i64) -> i64 {
+    for i in (0..=fi).step_by(2) { sc[i] *= 11; }
+    fx -= (sc[fi]/10) as usize;
+    while fi > 0 {
+        let mut gi = 1;
+        let mut gx = (sc[0]/10) as usize;
+        let su = loop {
+            if gi > fi {
+                break false;
+            }
+            if sc[gi] >= sc[fi]%10 {
+                break true;
+            }
+            gx += (sc[gi] + sc[gi + 1]/10) as usize;
+            gi += 2;
+        };
+        if su {
+            ck -= (fi/2) as i64 * (sc[fi]%10) as i64 * (fx - gx) as i64;
+            sc[gi - 1] += sc[fi]%10*10;
+            sc[gi] -= sc[fi]%10;
+        }
+        fi -= 2;
+        fx -= (sc[fi]/10 + sc[fi + 1]) as usize;
+    }
+    ck
+}
+
+fn solve<I>(sc:I) -> (i64,i64)
+    where
+        I: Iterator<Item = u8>,
+{
     let mut sc:Vec<u8> = sc.map(|b| b - b'0').collect();
-    let mut fi = (sc.len() - 1) & !1;
+    let fi = (sc.len() - 1) & !1;
     let mut fx = 0;
     let mut ck:i64 = 0;
     for i in 0..=fi {
@@ -42,31 +71,26 @@ fn main() {
         }
     }
     let n1 = part1(&sc,fi,fx,ck);
-    println!("{n1}");
-    fx -= sc[fi] as usize;
-        println!("{sc:?}");
-    while fi > 0 {
-        let mut gi = 1;
-        let mut gx = sc[0] as usize;
-        let su = loop {
-            if gi > fi {
-                break false;
-            }
-            if sc[gi] >= sc[fi] {
-                break true;
-            }
-            gx += (sc[gi] + sc[gi + 1]) as usize;
-            gi += 2;
-        };
-        if su {
-            ck -= (fi/2) as i64 * sc[fi] as i64 * (fx - gx) as i64;
-            sc[gi - 1] += sc[fi];
-            sc[gi] -= sc[fi];
-            sc[fi] = 0;
-        println!("{sc:?}");
-        }
-        fi -= 2;
-        fx -= (sc[fi] + sc[fi + 1]) as usize;
+    let n2 = part2(&mut sc,fi,fx,ck);
+    (n1,n2)
+}
+
+fn main() {
+    let sc = stdin().lock().bytes().map(Result::unwrap);
+    let (n1,n2) = solve(sc);
+    println!("PART1: {n1}");
+    println!("PART2: {n2}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn _1() {
+        let sc = b"2333133121414131402".iter().copied();
+        let (n1,n2) = solve(sc);
+        assert_eq!(n1,1928);
+        assert_eq!(n2,2858);
     }
-    println!("{ck}");
 }
