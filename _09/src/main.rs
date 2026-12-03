@@ -27,6 +27,7 @@ fn part1(sc:&[u8], mut fi:usize, mut fx:usize, mut ck:i64) -> i64 {
 
 fn main() {
     let sc = b"2333133121414131402".iter().copied();
+    let sc = stdin().lock().bytes().map(Result::unwrap);
     let mut sc:Vec<u8> = sc.map(|b| b - b'0').collect();
     let mut fi = (sc.len() - 1) & !1;
     let mut fx = 0;
@@ -43,30 +44,28 @@ fn main() {
     }
     let n1 = part1(&sc,fi,fx,ck);
     println!("{n1}");
-    fx -= sc[fi] as usize;
-        println!("{sc:?}");
+    for i in (0..=fi).step_by(2) { sc[i] *= 11; }
+    fx -= (sc[fi]/10) as usize;
     while fi > 0 {
         let mut gi = 1;
-        let mut gx = sc[0] as usize;
+        let mut gx = (sc[0]/10) as usize;
         let su = loop {
             if gi > fi {
                 break false;
             }
-            if sc[gi] >= sc[fi] {
+            if sc[gi] >= sc[fi]%10 {
                 break true;
             }
-            gx += (sc[gi] + sc[gi + 1]) as usize;
+            gx += (sc[gi] + sc[gi + 1]/10) as usize;
             gi += 2;
         };
         if su {
-            ck -= (fi/2) as i64 * sc[fi] as i64 * (fx - gx) as i64;
-            sc[gi - 1] += sc[fi];
-            sc[gi] -= sc[fi];
-            sc[fi] = 0;
-        println!("{sc:?}");
+            ck -= (fi/2) as i64 * (sc[fi]%10) as i64 * (fx - gx) as i64;
+            sc[gi - 1] += sc[fi]%10*10;
+            sc[gi] -= sc[fi]%10;
         }
         fi -= 2;
-        fx -= (sc[fi] + sc[fi + 1]) as usize;
+        fx -= (sc[fi]/10 + sc[fi + 1]) as usize;
     }
     println!("{ck}");
 }
